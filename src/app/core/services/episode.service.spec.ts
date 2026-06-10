@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { EpisodeService } from './episode.service';
 import { Episode } from '../../models/episode.model';
 import { PaginatedResponse, EpisodeApiResponse } from '../../models/api-response.model';
@@ -40,8 +41,11 @@ describe('EpisodeService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [EpisodeService]
+      providers: [
+        EpisodeService,
+        provideHttpClient(),
+        provideHttpClientTesting()
+      ]
     });
     service = TestBed.inject(EpisodeService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -85,7 +89,7 @@ describe('EpisodeService', () => {
       { id: 2, name: 'Rick Potion', air_date: '', episode: 'S01E06', characters: [], url: '', season: 1 }
     ];
 
-    const result = service.filterEpisodes(episodes, { searchTerm: 'rick', season: null });
+    const result = service.filterEpisodes(episodes, { searchTerm: 'rick', season: null, sortBy: 'name-asc' });
     expect(result.length).toBe(1);
     expect(result[0].name).toBe('Rick Potion');
   });
@@ -96,7 +100,7 @@ describe('EpisodeService', () => {
       { id: 2, name: 'Other', air_date: '', episode: 'S02E01', characters: [], url: '', season: 2 }
     ];
 
-    const result = service.filterEpisodes(episodes, { searchTerm: '', season: 2 });
+    const result = service.filterEpisodes(episodes, { searchTerm: '', season: 2, sortBy: 'name-asc' });
     expect(result.length).toBe(1);
     expect(result[0].season).toBe(2);
   });
@@ -107,7 +111,7 @@ describe('EpisodeService', () => {
       { id: 2, name: 'Rick Summer', air_date: '', episode: 'S02E01', characters: [], url: '', season: 2 }
     ];
 
-    const result = service.filterEpisodes(episodes, { searchTerm: 'rick', season: 1 });
+    const result = service.filterEpisodes(episodes, { searchTerm: 'rick', season: 1, sortBy: 'name-asc' });
     expect(result.length).toBe(1);
     expect(result[0].id).toBe(1);
   });
@@ -117,12 +121,23 @@ describe('EpisodeService', () => {
       { id: 1, name: 'Pilot', air_date: '', episode: 'S01E01', characters: [], url: '', season: 1 }
     ];
 
-    const result = service.filterEpisodes(episodes, { searchTerm: 'xyz', season: null });
+    const result = service.filterEpisodes(episodes, { searchTerm: 'xyz', season: null, sortBy: 'name-asc' });
     expect(result.length).toBe(0);
   });
 
   it('extractSeason parsea código de episodio', () => {
     expect(service.extractSeason('S03E05')).toBe(3);
     expect(service.extractSeason('invalid')).toBe(0);
+  });
+
+  it('filterEpisodes ordena por nombre descendente', () => {
+    const episodes: Episode[] = [
+      { id: 1, name: 'Alpha', air_date: '', episode: 'S01E01', characters: [], url: '', season: 1 },
+      { id: 2, name: 'Zeta', air_date: '', episode: 'S01E02', characters: [], url: '', season: 1 }
+    ];
+
+    const result = service.filterEpisodes(episodes, { searchTerm: '', season: null, sortBy: 'name-desc' });
+    expect(result[0].name).toBe('Zeta');
+    expect(result[1].name).toBe('Alpha');
   });
 });

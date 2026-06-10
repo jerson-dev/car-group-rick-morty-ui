@@ -8,30 +8,45 @@ import {
   EMPTY,
   expand,
   map,
-  of,
   reduce,
+  shareReplay,
   tap
 } from 'rxjs';
 import { EpisodeApiResponse, PaginatedResponse } from '../../models/api-response.model';
-import { Episode, EpisodeFilters, ViewState } from '../../models/episode.model';
+import { Episode, EpisodeFilters, EpisodeSortBy, ViewState } from '../../models/episode.model';
 
 const API_BASE = 'https://rickandmortyapi.com/api';
+const DEFAULT_FILTERS: EpisodeFilters = {
+  searchTerm: '',
+  season: null,
+  sortBy: 'name-asc'
+};
 
 @Injectable({ providedIn: 'root' })
 export class EpisodeService {
   private readonly episodesSubject = new BehaviorSubject<Episode[]>([]);
-  private readonly filtersSubject = new BehaviorSubject<EpisodeFilters>({
-    searchTerm: '',
-    season: null
-  });
+  private readonly filtersSubject = new BehaviorSubject<EpisodeFilters>(DEFAULT_FILTERS);
   private readonly viewStateSubject = new BehaviorSubject<ViewState>({ status: 'loading' });
+  private readonly currentPageSubject = new BehaviorSubject<number>(0);
 
+  readonly pageSize = 20;
   readonly episodes$ = this.episodesSubject.asObservable();
   readonly filters$ = this.filtersSubject.asObservable();
   readonly viewState$ = this.viewStateSubject.asObservable();
+  readonly currentPage$ = this.currentPageSubject.asObservable();
 
   readonly filteredEpisodes$ = combineLatest([this.episodes$, this.filters$]).pipe(
     map(([episodes, filters]) => this.filterEpisodes(episodes, filters))
+  );
+
+  readonly paginatedEpisodes$ = combineLatest([
+    this.filteredEpisodes$,
+    this.currentPage$
+  ]).pipe(
+    map(([episodes, page]) => {
+      const start = page * this.pageSize;
+      return episodes.slice(start, start + this.pageSize);
+    })
   );
 
   readonly displayState$ = combineLatest([this.viewState$, this.filteredEpisodes$]).pipe(
@@ -57,13 +72,13 @@ export class EpisodeService {
       .pipe(
         tap(episodes => {
           this.episodesSubject.next(episodes);
+          this.currentPageSubject.next(0);
           this.viewStateSubject.next({ status: 'success' });
         }),
-        catchError(() => {
-          this.viewStateSubject.next({
-            status: 'error',
-            errorMessage: 'No se pudo conectar con la API de Rick and Morty.'
-          });
+        catchError(error => {
+          const message =
+            error?.message ?? 'No se pudo conectar con la API de Rick and Morty.';
+          this.viewStateSubject.next({ status: 'error', errorMessage: message });
           return EMPTY;
         })
       )
@@ -72,15 +87,16 @@ export class EpisodeService {
 
   setFilters(filters: Partial<EpisodeFilters>): void {
     this.filtersSubject.next({ ...this.filtersSubject.value, ...filters });
+    this.currentPageSubject.next(0);
   }
 
   clearFilters(): void {
-    this.filtersSubject.next({ searchTerm: '', season: null });
+    this.filtersSubject.next(DEFAULT_FILTERS);
+    this.currentPageSubject.next(0);
   }
 
-  getAvailableSeasons(): number[] {
-    const seasons = this.episodesSubject.value.map(ep => ep.season);
-    return [...new Set(seasons)].sort((a, b) => a - b);
+  setPage(page: number): void {
+    this.currentPageSubject.next(page);
   }
 
   extractSeason(episodeCode: string): number {
@@ -89,7 +105,7 @@ export class EpisodeService {
   }
 
   filterEpisodes(episodes: Episode[], filters: EpisodeFilters): Episode[] {
-    return episodes.filter(episode => {
+    const filtered = episodes.filter(episode => {
       const matchesName =
         !filters.searchTerm ||
         episode.name.toLowerCase().includes(filters.searchTerm.toLowerCase().trim());
@@ -99,6 +115,24 @@ export class EpisodeService {
 
       return matchesName && matchesSeason;
     });
+
+    return this.sortEpisodes(filtered, filters.sortBy);
+  }
+
+  private sortEpisodes(episodes: Episode[], sortBy: EpisodeSortBy): Episode[] {
+    const sorted = [...episodes];
+
+    switch (sortBy) {
+      case 'name-desc':
+        return sorted.sort((a, b) => b.name.localeCompare(a.name));
+      case 'season-asc':
+        return sorted.sort((a, b) => a.season - b.season || a.name.localeCompare(b.name));
+      case 'season-desc':
+        return sorted.sort((a, b) => b.season - a.season || a.name.localeCompare(b.name));
+      case 'name-asc':
+      default:
+        return sorted.sort((a, b) => a.name.localeCompare(b.name));
+    }
   }
 
   private fetchAllPages(initialUrl: string): Observable<Episode[]> {
@@ -109,7 +143,8 @@ export class EpisodeService {
           : EMPTY
       ),
       map(response => response.results.map(item => this.mapEpisode(item))),
-      reduce((acc, page) => acc.concat(page), [] as Episode[])
+      reduce((acc, page) => acc.concat(page), [] as Episode[]),
+      shareReplay(1)
     );
   }
 

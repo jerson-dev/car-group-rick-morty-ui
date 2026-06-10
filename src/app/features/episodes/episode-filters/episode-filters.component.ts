@@ -7,6 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { combineLatest, map, startWith } from 'rxjs';
 import { EpisodeService } from '../../../core/services/episode.service';
+import { EpisodeSortBy } from '../../../models/episode.model';
 
 @Component({
   selector: 'app-episode-filters',
@@ -44,7 +45,20 @@ import { EpisodeService } from '../../../core/services/episode.service';
         </mat-select>
       </mat-form-field>
 
-      <button mat-stroked-button type="button" (click)="clearFilters()">
+      <mat-form-field appearance="outline" class="sort-field">
+        <mat-label>Ordenar por</mat-label>
+        <mat-select
+          [ngModel]="selectedSort"
+          (ngModelChange)="onSortChange($event)"
+        >
+          <mat-option value="name-asc">Nombre A → Z</mat-option>
+          <mat-option value="name-desc">Nombre Z → A</mat-option>
+          <mat-option value="season-asc">Temporada ascendente</mat-option>
+          <mat-option value="season-desc">Temporada descendente</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" class="clear-button" (click)="clearFilters()">
         Limpiar filtros
       </button>
     </div>
@@ -63,8 +77,13 @@ import { EpisodeService } from '../../../core/services/episode.service';
       min-width: 200px;
     }
 
-    .season-field {
-      min-width: 160px;
+    .season-field,
+    .sort-field {
+      min-width: 180px;
+    }
+
+    .clear-button {
+      margin-bottom: 1.25em;
     }
   `]
 })
@@ -73,6 +92,7 @@ export class EpisodeFiltersComponent implements OnInit {
 
   searchTerm = '';
   selectedSeason: number | null = null;
+  selectedSort: EpisodeSortBy = 'name-asc';
 
   readonly seasons$ = combineLatest([
     this.episodeService.episodes$,
@@ -85,6 +105,7 @@ export class EpisodeFiltersComponent implements OnInit {
     this.episodeService.filters$.subscribe(filters => {
       this.searchTerm = filters.searchTerm;
       this.selectedSeason = filters.season;
+      this.selectedSort = filters.sortBy;
     });
   }
 
@@ -94,6 +115,10 @@ export class EpisodeFiltersComponent implements OnInit {
 
   onSeasonChange(value: number | null): void {
     this.episodeService.setFilters({ season: value });
+  }
+
+  onSortChange(value: EpisodeSortBy): void {
+    this.episodeService.setFilters({ sortBy: value });
   }
 
   clearFilters(): void {
