@@ -8,9 +8,12 @@ export interface Episode {
   season: number;
 }
 
+export type EpisodeSortBy = 'name-asc' | 'name-desc' | 'season-asc' | 'season-desc';
+
 export interface EpisodeFilters {
   searchTerm: string;
   season: number | null;
+  sortBy: EpisodeSortBy;
 }
 
 export type ViewStatus = 'loading' | 'success' | 'error' | 'empty';

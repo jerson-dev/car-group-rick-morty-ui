@@ -1,7 +1,12 @@
 import { Routes } from '@angular/router';
-import { EpisodeListComponent } from './features/episodes/episode-list/episode-list.component';
 
 export const routes: Routes = [
-  { path: '', component: EpisodeListComponent },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./features/episodes/episode-list/episode-list.component').then(
+        m => m.EpisodeListComponent
+      )
+  },
   { path: '**', redirectTo: '' }
 ];

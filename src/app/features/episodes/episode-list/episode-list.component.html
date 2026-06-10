@@ -15,8 +15,8 @@
       @if (state.status === 'empty') {
         <app-empty-state />
       } @else {
-        @if (filteredEpisodes$ | async; as episodes) {
-          <div class="episode-grid">
+        @if (paginatedEpisodes$ | async; as episodes) {
+          <div class="episode-grid" [@listAnimation]="episodes.length">
             @for (episode of episodes; track episode.id) {
               <mat-card class="episode-card" (click)="openDetail(episode)">
                 <mat-card-header>
@@ -29,6 +29,17 @@
               </mat-card>
             }
           </div>
+
+          @if (paginatorState$ | async; as paginator) {
+            <mat-paginator
+              [length]="paginator.length"
+              [pageSize]="pageSize"
+              [pageIndex]="paginator.pageIndex"
+              [pageSizeOptions]="[pageSize]"
+              (page)="onPageChange($event)"
+              aria-label="Paginación de episodios"
+            />
+          }
         }
       }
     }
