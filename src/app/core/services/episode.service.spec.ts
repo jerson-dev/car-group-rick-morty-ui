@@ -85,7 +85,7 @@ describe('EpisodeService', () => {
       { id: 2, name: 'Rick Potion', air_date: '', episode: 'S01E06', characters: [], url: '', season: 1 }
     ];
 
-    const result = service.filterEpisodes(episodes, { searchTerm: 'rick', season: null, sortBy: 'name-asc' });
+    const result = service.filterEpisodes(episodes, { searchTerm: 'rick', season: null });
     expect(result.length).toBe(1);
     expect(result[0].name).toBe('Rick Potion');
   });
@@ -96,7 +96,7 @@ describe('EpisodeService', () => {
       { id: 2, name: 'Other', air_date: '', episode: 'S02E01', characters: [], url: '', season: 2 }
     ];
 
-    const result = service.filterEpisodes(episodes, { searchTerm: '', season: 2, sortBy: 'name-asc' });
+    const result = service.filterEpisodes(episodes, { searchTerm: '', season: 2 });
     expect(result.length).toBe(1);
     expect(result[0].season).toBe(2);
   });
@@ -107,7 +107,7 @@ describe('EpisodeService', () => {
       { id: 2, name: 'Rick Summer', air_date: '', episode: 'S02E01', characters: [], url: '', season: 2 }
     ];
 
-    const result = service.filterEpisodes(episodes, { searchTerm: 'rick', season: 1, sortBy: 'name-asc' });
+    const result = service.filterEpisodes(episodes, { searchTerm: 'rick', season: 1 });
     expect(result.length).toBe(1);
     expect(result[0].id).toBe(1);
   });
@@ -117,23 +117,12 @@ describe('EpisodeService', () => {
       { id: 1, name: 'Pilot', air_date: '', episode: 'S01E01', characters: [], url: '', season: 1 }
     ];
 
-    const result = service.filterEpisodes(episodes, { searchTerm: 'xyz', season: null, sortBy: 'name-asc' });
+    const result = service.filterEpisodes(episodes, { searchTerm: 'xyz', season: null });
     expect(result.length).toBe(0);
   });
 
   it('extractSeason parsea código de episodio', () => {
     expect(service.extractSeason('S03E05')).toBe(3);
     expect(service.extractSeason('invalid')).toBe(0);
-  });
-
-  it('filterEpisodes ordena por nombre descendente', () => {
-    const episodes: Episode[] = [
-      { id: 1, name: 'Alpha', air_date: '', episode: 'S01E01', characters: [], url: '', season: 1 },
-      { id: 2, name: 'Zeta', air_date: '', episode: 'S01E02', characters: [], url: '', season: 1 }
-    ];
-
-    const result = service.filterEpisodes(episodes, { searchTerm: '', season: null, sortBy: 'name-desc' });
-    expect(result[0].name).toBe('Zeta');
-    expect(result[1].name).toBe('Alpha');
   });
 });

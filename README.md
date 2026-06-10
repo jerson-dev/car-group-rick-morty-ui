@@ -30,13 +30,6 @@ cd frontend
 npm test -- --watch=false --browsers=ChromeHeadless
 ```
 
-## Build
-
-```bash
-cd frontend
-npm run build
-```
-
 ## Funcionalidades
 
 - Listado de episodios con nombre, código y fecha de emisión
@@ -44,8 +37,6 @@ npm run build
 - Modal de detalle con personajes vinculados
 - Búsqueda por nombre (parcial, case-insensitive)
 - Filtro por temporada (extraída del código SxxExx)
-- Ordenamiento por nombre o temporada (asc/desc)
-- Paginación client-side (20 episodios por página)
 - Combinación de filtros con lógica AND
 
 ## Decisiones técnicas
@@ -53,22 +44,16 @@ npm run build
 | Decisión | Justificación |
 |----------|---------------|
 | Angular 18 standalone | Cumple requisito Angular 14+; sin NgModules innecesarios |
-| Lazy loading de rutas | `loadComponent` reduce el bundle inicial |
-| Angular Material | Modal, inputs, paginador y diseño consistente |
-| `HttpInterceptorFn` global | Errores HTTP formateados de forma uniforme |
-| `shareReplay(1)` en carga paginada | Evita peticiones duplicadas ante múltiples suscripciones |
-| `BehaviorSubject` en services | Sin NgRx; suficiente para una feature |
-| Filtros y paginación client-side | API no filtra por temporada; ~51 episodios justifica carga completa |
-| Animaciones con `@angular/animations` | Entrada escalonada de cards para mejor UX |
-| Lógica en services | Sin lógica compleja en templates |
+| Angular Material | Modal, inputs y diseño consistente con mínimo CSS |
+| BehaviorSubject en services | Sin NgRx; suficiente para una feature (constitución V) |
+| Filtros client-side | API no filtra por temporada; ~51 episodios justifica carga completa |
+| Lógica en services | Sin lógica compleja en templates (constitución I) |
 
 ## Estructura
 
 ```text
 frontend/src/app/
-├── core/
-│   ├── interceptors/    # ErrorInterceptor
-│   └── services/        # EpisodeService, CharacterService
+├── core/services/       # EpisodeService, CharacterService
 ├── models/              # Interfaces tipadas
 ├── features/episodes/   # Listado, filtros, modal
 └── shared/components/   # Loading, Error, Empty states
