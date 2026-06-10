@@ -1,0 +1,36 @@
+<div class="page">
+  <header class="page-header">
+    <h1>Rick and Morty — Episodios</h1>
+    <p class="subtitle">Explora todos los episodios de la serie</p>
+  </header>
+
+  @if (displayState$ | async; as state) {
+    @if (state.status === 'loading') {
+      <app-loading-state />
+    } @else if (state.status === 'error') {
+      <app-error-state [message]="state.errorMessage ?? 'Error desconocido'" />
+    } @else {
+      <app-episode-filters />
+
+      @if (state.status === 'empty') {
+        <app-empty-state />
+      } @else {
+        @if (filteredEpisodes$ | async; as episodes) {
+          <div class="episode-grid">
+            @for (episode of episodes; track episode.id) {
+              <mat-card class="episode-card" (click)="openDetail(episode)">
+                <mat-card-header>
+                  <mat-card-title>{{ episode.name }}</mat-card-title>
+                  <mat-card-subtitle>{{ episode.episode }}</mat-card-subtitle>
+                </mat-card-header>
+                <mat-card-content>
+                  <p class="air-date">{{ episode.air_date }}</p>
+                </mat-card-content>
+              </mat-card>
+            }
+          </div>
+        }
+      }
+    }
+  }
+</div>
